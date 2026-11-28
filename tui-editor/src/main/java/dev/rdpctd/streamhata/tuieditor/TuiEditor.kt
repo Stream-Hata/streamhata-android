@@ -168,7 +168,9 @@ fun TuiEditor(
     maxLines: Int = 10,
     showPreview: Boolean = true
 ) {
-    val activePlugins = remember(plugins, registry) { plugins + (registry?.plugins ?: emptyList()) }
+    // Read the registry's snapshot state during composition. Memoizing this value by the
+    // registry instance hides later register/unregister calls from the editor.
+    val activePlugins = plugins + (registry?.plugins ?: emptyList())
     val currentPlugins by rememberUpdatedState(activePlugins)
     val allTools = (activePlugins.flatMap { it.tools(controller) } + extraTools + defaultTools())
         .distinctBy { it.id }

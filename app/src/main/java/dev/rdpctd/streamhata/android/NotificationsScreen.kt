@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.rdpctd.streamhata.core.AlertSummary
@@ -61,13 +62,30 @@ fun NotificationsScreen(api: ApiClient, onBack: () -> Unit) {
 @Composable
 fun MusicScreen(api: ApiClient, onBack: () -> Unit) {
     var tracks by remember { mutableStateOf<List<MusicTrack>>(emptyList()) }
-    LaunchedEffect(Unit) { api.music { tracks = it } }
+    var featureStatuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        api.music { tracks = it }
+        while (true) {
+            api.featureStatus { featureStatuses = it.statuses }
+            delay(10_000)
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Музыка", style = MaterialTheme.typography.headlineSmall)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Музыка", style = MaterialTheme.typography.headlineSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    UnstableFeatureBadge(featureStatuses.let { statuses ->
+                        listOf("viewer-playlists", "streamer-playlists", "yandex-music")
+                            .mapNotNull(statuses::get)
+                            .let { values -> listOf("maintenance", "unstable", "experimental", "untested").firstOrNull(values::contains) }
+                    })
+                }
+            }
             TextButton(onClick = onBack) { Text("Назад") }
         }
+        FeatureStatusNotice(listOf("viewer-playlists", "streamer-playlists", "yandex-music").mapNotNull(featureStatuses::get).toSet())
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(tracks) { track ->
                 Card(

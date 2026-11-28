@@ -18,8 +18,8 @@ android {
         applicationId = "dev.rdpctd.streamhata.android"
         minSdk = 23
         targetSdk = 35
-        versionCode = 705
-        versionName = "0.7.5-alpha"
+        versionCode = 706
+        versionName = "0.7.6-alpha"
     }
 
     signingConfigs {

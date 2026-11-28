@@ -15,6 +15,13 @@ data class TwitchProfile(
     val avatar: String
 )
 
+data class FeatureStatusSummary(val statuses: Map<String, String>) {
+    fun badgeStatus(ids: List<String>): String? {
+        val present = ids.mapNotNull(statuses::get).toSet()
+        return listOf("maintenance", "unstable", "experimental", "untested").firstOrNull(present::contains)
+    }
+}
+
 data class ChatMessage(
     val author: String,
     val text: String,
@@ -282,6 +289,30 @@ class ApiClient(private val tokenProvider: () -> String?) {
             } else {
                 callback(null)
             }
+        }
+    }
+
+    fun featureStatus(callback: (FeatureStatusSummary) -> Unit) {
+        request("/rgg-sync/features") { json ->
+            val items = json?.optJSONObject("statuses")
+            val statuses = buildMap {
+                if (items != null) {
+                    val keys = items.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        items.optString(key).takeIf { it in setOf("untested", "unstable", "experimental", "maintenance") }
+                            ?.let { put(key, it) }
+                    }
+                } else {
+                    val legacy = json?.optJSONArray("unstable")
+                    if (legacy != null) {
+                        for (index in 0 until legacy.length()) {
+                            legacy.optString(index).takeIf { it.isNotBlank() }?.let { put(it, "unstable") }
+                        }
+                    }
+                }
+            }
+            callback(FeatureStatusSummary(statuses))
         }
     }
 

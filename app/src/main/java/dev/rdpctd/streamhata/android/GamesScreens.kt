@@ -130,6 +130,7 @@ fun GameDiscussionScreen(
     var status by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var uploading by remember { mutableStateOf(false) }
+    var featureStatuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val context = LocalContext.current
 
     fun reload() {
@@ -166,7 +167,13 @@ fun GameDiscussionScreen(
         }
     }
 
-    LaunchedEffect(game.slug) { reload() }
+    LaunchedEffect(game.slug) {
+        reload()
+        while (true) {
+            api.featureStatus { featureStatuses = it.statuses }
+            kotlinx.coroutines.delay(10_000)
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(14.dp).imePadding().navigationBarsPadding(),
@@ -174,9 +181,17 @@ fun GameDiscussionScreen(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onBack) { Text("← К играм") }
-            Text("Обсуждение", style = MaterialTheme.typography.headlineSmall)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Обсуждение", style = MaterialTheme.typography.headlineSmall)
+                UnstableFeatureBadge(
+                    listOf("android-tui-editor", "tui-editor-plugins")
+                        .mapNotNull(featureStatuses::get)
+                        .let { values -> listOf("maintenance", "unstable", "experimental", "untested").firstOrNull(values::contains) }
+                )
+            }
         }
         Text(game.title, color = StreamHataMuted, style = MaterialTheme.typography.bodySmall)
+        FeatureStatusNotice(listOf("android-tui-editor", "tui-editor-plugins").mapNotNull(featureStatuses::get).toSet())
         if (loading) StreamHataLoading("Загружаем обсуждение…")
 
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -255,7 +270,7 @@ fun GameDiscussionScreen(
         )
         Button(
             onClick = {
-                val text = editor.text.trim()
+                val text = editor.transformed(listOf(imagePlugin)).trim()
                 if (text.isEmpty()) return@Button
                 api.postGameDiscussion(game.slug, text, replyingTo?.id) { item ->
                     if (item != null) {
