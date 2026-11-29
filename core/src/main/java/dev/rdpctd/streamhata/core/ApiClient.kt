@@ -15,9 +15,9 @@ data class TwitchProfile(
     val avatar: String
 )
 
-data class FeatureStatusSummary(val statuses: Map<String, String>) {
+data class FeatureStatusSummary(val statuses: Map<String, List<String>>) {
     fun badgeStatus(ids: List<String>): String? {
-        val present = ids.mapNotNull(statuses::get).toSet()
+        val present = ids.flatMap { statuses[it].orEmpty() }.toSet()
         return listOf("maintenance", "unstable", "experimental", "untested").firstOrNull(present::contains)
     }
 }
@@ -294,22 +294,27 @@ class ApiClient(private val tokenProvider: () -> String?) {
 
     fun featureStatus(callback: (FeatureStatusSummary) -> Unit) {
         request("/rgg-sync/features") { json ->
-            val items = json?.optJSONObject("statuses")
-            val statuses = buildMap {
+            val valid = setOf("untested", "unstable", "experimental", "maintenance")
+            val statuses = buildMap<String, List<String>> {
+                val stages = json?.optJSONObject("stages")
+                val legacy = json?.optJSONObject("statuses")
+                val items = stages ?: legacy
                 if (items != null) {
                     val keys = items.keys()
                     while (keys.hasNext()) {
                         val key = keys.next()
-                        items.optString(key).takeIf { it in setOf("untested", "unstable", "experimental", "maintenance") }
-                            ?.let { put(key, it) }
-                    }
-                } else {
-                    val legacy = json?.optJSONArray("unstable")
-                    if (legacy != null) {
-                        for (index in 0 until legacy.length()) {
-                            legacy.optString(index).takeIf { it.isNotBlank() }?.let { put(it, "unstable") }
+                        val raw = items.opt(key)
+                        val values = when (raw) {
+                            is org.json.JSONArray -> (0 until raw.length()).mapNotNull { raw.optString(it).takeIf(valid::contains) }
+                            is String -> listOf(raw).filter(valid::contains)
+                            else -> emptyList()
                         }
+                        if (values.isNotEmpty()) put(key, values.distinct())
                     }
+                }
+                val unstable = json?.optJSONArray("unstable")
+                if (unstable != null) for (index in 0 until unstable.length()) {
+                    unstable.optString(index).takeIf(String::isNotBlank)?.let { id -> put(id, (get(id).orEmpty() + "unstable").distinct()) }
                 }
             }
             callback(FeatureStatusSummary(statuses))

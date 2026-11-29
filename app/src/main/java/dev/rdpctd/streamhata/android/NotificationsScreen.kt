@@ -62,7 +62,7 @@ fun NotificationsScreen(api: ApiClient, onBack: () -> Unit) {
 @Composable
 fun MusicScreen(api: ApiClient, onBack: () -> Unit) {
     var tracks by remember { mutableStateOf<List<MusicTrack>>(emptyList()) }
-    var featureStatuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var featureStatuses by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     LaunchedEffect(Unit) {
         api.music { tracks = it }
         while (true) {
@@ -75,17 +75,13 @@ fun MusicScreen(api: ApiClient, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Музыка", style = MaterialTheme.typography.headlineSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    UnstableFeatureBadge(featureStatuses.let { statuses ->
-                        listOf("viewer-playlists", "streamer-playlists", "yandex-music")
-                            .mapNotNull(statuses::get)
-                            .let { values -> listOf("maintenance", "unstable", "experimental", "untested").firstOrNull(values::contains) }
-                    })
-                }
+
             }
             TextButton(onClick = onBack) { Text("Назад") }
         }
-        FeatureStatusNotice(listOf("viewer-playlists", "streamer-playlists", "yandex-music").mapNotNull(featureStatuses::get).toSet())
+        FeatureStatusNotice("viewer-playlists", featureStatuses)
+        FeatureStatusNotice("streamer-playlists", featureStatuses)
+        FeatureStatusNotice("yandex-music", featureStatuses)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(tracks) { track ->
                 Card(

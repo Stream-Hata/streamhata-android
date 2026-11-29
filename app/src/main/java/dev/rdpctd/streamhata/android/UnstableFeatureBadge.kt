@@ -33,25 +33,29 @@ fun UnstableFeatureBadge(status: String?) {
 }
 
 @Composable
-fun FeatureStatusNotice(statuses: Set<String>) {
-    if (statuses.isEmpty()) return
+fun FeatureStatusNotice(featureId: String, statuses: Map<String, List<String>>) {
+    val values = statuses[featureId].orEmpty()
+    if (values.isEmpty()) return
     val isRussian = Locale.getDefault().language == "ru"
-    val labels = statuses.sorted().mapNotNull { status ->
-        when (status) {
-            "untested" -> if (isRussian) "не протестированы" else "untested"
-            "unstable" -> if (isRussian) "нестабильны" else "unstable"
-            "experimental" -> if (isRussian) "экспериментальные" else "experimental"
-            "maintenance" -> if (isRussian) "на обслуживании" else "under maintenance"
-            else -> null
-        }
-    }
+    val names = mapOf(
+        "viewer-playlists" to if (isRussian) "Плейлисты зрителей" else "Viewer playlists",
+        "streamer-playlists" to if (isRussian) "Плейлист стримера" else "Streamer playlist",
+        "yandex-music" to if (isRussian) "Интеграция Яндекс Музыки" else "Yandex Music integration",
+        "tui-editor-plugins" to if (isRussian) "Плагины TUI Editor" else "TUI Editor plugins",
+        "android-tui-editor" to if (isRussian) "Android TUI Editor" else "Android TUI Editor"
+    )
+    val labels = values.mapNotNull { status -> when (status) {
+        "untested" -> if (isRussian) "не протестировано" else "untested"
+        "unstable" -> if (isRussian) "может работать нестабильно" else "may be unstable"
+        "experimental" -> if (isRussian) "экспериментальная функция" else "experimental"
+        "maintenance" -> if (isRussian) "на обслуживании" else "under maintenance"
+        else -> null
+    } }
     if (labels.isEmpty()) return
     Text(
-        text = if (isRussian) "В разделе есть функции, которые ${labels.joinToString()}." else "This section contains features that are ${labels.joinToString()}.",
+        text = (names[featureId] ?: featureId) + ": " + labels.joinToString(),
         color = Color(0xFFFFE7A3),
         style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier
-            .background(Color(0x22594314), RoundedCornerShape(8.dp))
-            .padding(10.dp)
+        modifier = Modifier.background(Color(0x22594314), RoundedCornerShape(8.dp)).padding(10.dp)
     )
 }

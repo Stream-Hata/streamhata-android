@@ -130,7 +130,7 @@ fun GameDiscussionScreen(
     var status by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var uploading by remember { mutableStateOf(false) }
-    var featureStatuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var featureStatuses by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     val context = LocalContext.current
 
     fun reload() {
@@ -183,15 +183,12 @@ fun GameDiscussionScreen(
             TextButton(onClick = onBack) { Text("← К играм") }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Обсуждение", style = MaterialTheme.typography.headlineSmall)
-                UnstableFeatureBadge(
-                    listOf("android-tui-editor", "tui-editor-plugins")
-                        .mapNotNull(featureStatuses::get)
-                        .let { values -> listOf("maintenance", "unstable", "experimental", "untested").firstOrNull(values::contains) }
-                )
+UnstableFeatureBadge(featureStatuses.let { it.badgeStatus(listOf("android-tui-editor", "tui-editor-plugins")) })
             }
         }
         Text(game.title, color = StreamHataMuted, style = MaterialTheme.typography.bodySmall)
-        FeatureStatusNotice(listOf("android-tui-editor", "tui-editor-plugins").mapNotNull(featureStatuses::get).toSet())
+        FeatureStatusNotice("android-tui-editor", featureStatuses)
+        FeatureStatusNotice("tui-editor-plugins", featureStatuses)
         if (loading) StreamHataLoading("Загружаем обсуждение…")
 
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
